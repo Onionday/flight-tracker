@@ -23,3 +23,16 @@ def http_get(url: str, params: dict, timeout: int = 60) -> dict:
             return json.loads(e.read().decode("utf-8"))
         except Exception:
             return {"success": False, "error": f"HTTP {e.code}"}
+
+
+def http_post(url: str, data: dict, timeout: int = 60) -> dict:
+    body = urllib.parse.urlencode(data).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"User-Agent": "flight-price-tracker/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode("utf-8"))
+        except Exception:
+            return {"ok": False, "description": f"HTTP {e.code}"}

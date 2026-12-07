@@ -2,7 +2,7 @@
 
 Watches round-trip fares **Kuala Lumpur (KUL) / Singapore (SIN) → Japan**
 (Tokyo, Osaka, Nagoya, Fukuoka, Sapporo, Okinawa) for departures
-**May–August 2027**, stays of **7–14 days**, and emails you when a fare is
+**May–August 2027**, stays of **7–14 days**, and messages you on Telegram when a fare is
 unusually cheap — confirmed live on Google Flights. Runs free, every morning,
 on GitHub.
 
@@ -13,7 +13,7 @@ on GitHub.
    the median of the last 30 days. A fare **20%+ below usual**, or the **lowest
    ever seen** on that route, becomes a candidate.
 3. Each candidate is checked **live on Google Flights** (SerpApi free plan, max
-   200 checks/month). You get an email only if the price is still there **and**
+   200 checks/month). You get a message only if the price is still there **and**
    Google also rates it **low**.
 4. You won't get the same deal twice unless it gets 3%+ cheaper.
 
@@ -32,10 +32,17 @@ Every Monday you get a short summary so you know it's alive.
 2. Copy your **API key** from the dashboard.
    (Skip this and alerts still work, but are marked *unconfirmed*.)
 
-### 3. Gmail app password (so the tracker can email you)
-1. Your Google account needs **2-Step Verification** on.
-2. Go to <https://myaccount.google.com/apppasswords>, create one named
-   "flight tracker", and copy the 16-character password.
+### 3. Telegram bot (so the tracker can message you)
+1. In Telegram, search for **@BotFather** (it has a blue verified tick) and open it.
+2. Send `/newbot`. Give it any name (e.g. *My Flight Tracker*), then a username
+   that ends in `bot` (e.g. `onion_flights_bot`).
+3. BotFather replies with a **token** like `123456789:AAH...`. Copy it.
+4. Tap the link to your new bot (`t.me/<your bot username>`), press **Start**, and send it `hi`.
+5. In a web browser, open this address with your token pasted in:
+   `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates`
+   Find `"chat":{"id":` followed by a number, e.g. `"chat":{"id":987654321`.
+   That number is your **chat ID**. (If you see `"result":[]`, send the bot
+   another message and refresh.)
 
 ### 4. Put it on GitHub
 1. Create a free account at <https://github.com>, then a **new private repository**.
@@ -47,12 +54,11 @@ Every Monday you get a short summary so you know it's alive.
    |---|---|
    | `TRAVELPAYOUTS_TOKEN` | token from step 1 |
    | `SERPAPI_KEY` | key from step 2 |
-   | `SMTP_USER` | your Gmail address |
-   | `SMTP_PASSWORD` | app password from step 3 |
-   | `ALERT_TO` | (optional) where alerts go; defaults to `SMTP_USER` |
+   | `TELEGRAM_BOT_TOKEN` | bot token from step 3 |
+   | `TELEGRAM_CHAT_ID` | chat ID number from step 3 |
 
 4. **Actions** tab → *Track Japan flight prices* → **Run workflow** → choose
-   **check**. Within a minute you should get a test email, and the log shows sample
+   **check**. Within a minute you should get a test message in Telegram, and the log shows sample
    fares and one Google Flights result. If something is wrong, the log says what.
 5. That's it — it now runs every day at 08:17 Malaysia time.
 
@@ -65,6 +71,8 @@ Changing the **currency** or **stay length** restarts the price history (old
 prices aren't comparable), so alerts pause for about a week while it relearns.
 
 ## Good to know
+- Prefer email? Leave the Telegram secrets out and add `SMTP_USER`, `SMTP_PASSWORD`
+  (a Gmail app password) and optionally `ALERT_TO` instead.
 - Aviasales prices are cached from other people's searches: quiet routes or dates
   may have gaps, so a deal there can be missed.
 - Always confirm the final price on the booking site before paying.
@@ -75,5 +83,5 @@ prices aren't comparable), so alerts pause for about a week while it relearns.
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest -q
-TRAVELPAYOUTS_TOKEN=... python -m tracker run --dry-run   # prints emails instead of sending
+TRAVELPAYOUTS_TOKEN=... python -m tracker run --dry-run   # prints messages instead of sending
 ```

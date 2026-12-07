@@ -1,4 +1,4 @@
-"""The daily run: scan → store → find candidates → confirm live → email."""
+"""The daily run: scan → store → find candidates → confirm live → notify."""
 from __future__ import annotations
 
 import logging
