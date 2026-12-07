@@ -73,6 +73,7 @@ def test_scan_filters_stay_and_range_and_survives_errors():
     fares = scan(cfg, "tok", http_get)
     prices = sorted(f.price for f in fares)
     assert prices == [1000, 1100, 1200]  # deduped although returned for several month queries
-    # 2 origins x 6 cities x 4 departure months x 2 return months
-    assert len(calls) == 96
+    # 2 origins x 9 cities x 4 departure months x 2 return months
+    assert len(calls) == 144
+    assert {c["destination"] for c in calls} >= {"SEL", "PUS", "TPE"}
     assert any(c["departure_at"] == "2027-08" and c["return_at"] == "2027-09" for c in calls)

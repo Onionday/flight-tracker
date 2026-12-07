@@ -1,9 +1,13 @@
-# Japan flight price tracker settings. Edit and commit; the next daily run uses them.
+# Flight price tracker settings. Edit and commit; the next daily run uses them.
 # Note: changing currency or min/max_stay restarts the price history.
 
 origins = ["KUL", "SIN"]
-# Japan city codes: Tokyo, Osaka, Nagoya, Fukuoka, Sapporo, Okinawa
-destinations = ["TYO", "OSA", "NGO", "FUK", "SPK", "OKA"]
+# Destination city codes (each covers all of that city's airports)
+destinations = [
+  "TYO", "OSA", "NGO", "FUK", "SPK", "OKA",   # Japan: Tokyo, Osaka, Nagoya, Fukuoka, Sapporo, Okinawa
+  "SEL", "PUS",                               # Korea: Seoul, Busan
+  "TPE",                                      # Taiwan: Taipei
+]
 
 depart_from = 2027-05-01
 depart_to = 2027-08-31

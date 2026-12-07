@@ -44,3 +44,16 @@ def test_send_message_prefers_telegram_then_email(monkeypatch):
     assert used == ["tg", "email"]
     with pytest.raises(RuntimeError, match="TELEGRAM_BOT_TOKEN"):
         send_message("S", "b", {})
+
+
+def test_new_destinations_have_names():
+    from datetime import date
+    from tracker.models import Fare
+    from tracker.notify import format_digest, trip_line
+    f = Fare("SIN", "SEL", "SIN", "ICN", date(2027, 7, 1), date(2027, 7, 10), 900, "SQ", 0, "x")
+    assert "Seoul (ICN)" in trip_line(f)
+    for city, name in [("PUS", "Busan"), ("TPE", "Taipei")]:
+        g = Fare("KUL", city, "KUL", city, date(2027, 7, 1), date(2027, 7, 10), 900, "AK", 0, "x")
+        assert name in trip_line(g)
+    subject, _ = format_digest(date(2027, 1, 11), [f], 0, 200, "MYR")
+    assert "Japan" not in subject

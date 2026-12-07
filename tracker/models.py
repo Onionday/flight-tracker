@@ -7,7 +7,7 @@ from datetime import date
 @dataclass(frozen=True)
 class Fare:
     origin: str          # searched origin code (KUL / SIN)
-    city: str            # searched Japan city code (TYO, OSA, ...)
+    city: str            # searched destination city code (TYO, SEL, TPE, ...)
     origin_airport: str
     dest_airport: str
     depart_date: date

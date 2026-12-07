@@ -11,7 +11,8 @@ from .models import Fare
 from .serpapi import LiveCheck
 
 CITY = {"TYO": "Tokyo", "OSA": "Osaka", "NGO": "Nagoya", "FUK": "Fukuoka",
-        "SPK": "Sapporo", "OKA": "Okinawa", "KUL": "Kuala Lumpur", "SIN": "Singapore"}
+        "SPK": "Sapporo", "OKA": "Okinawa",
+        "SEL": "Seoul", "PUS": "Busan", "TPE": "Taipei", "KUL": "Kuala Lumpur", "SIN": "Singapore"}
 CAVEAT = ("Prices change fast. Open the link and check the final price before you buy.")
 
 
@@ -70,7 +71,7 @@ def format_digest(today: date, best: list[Fare], serp_month: int, serp_cap: int,
         lines.append("  (no fares found today)")
     lines += ["", f"Google Flights checks used this month: {serp_month} of {serp_cap} (free plan).",
               "No action needed — this is your weekly sign that the tracker is running."]
-    return f"📊 Weekly Japan flight summary — {today:%d %b}", "\n".join(lines)
+    return f"📊 Weekly flight price summary — {today:%d %b}", "\n".join(lines)
 
 
 def format_warning(problem: str) -> tuple[str, str]:
