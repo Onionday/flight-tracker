@@ -1,7 +1,7 @@
 """Command line:
 
-  python -m tracker run [--dry-run]   daily job (dry run prints emails instead of sending)
-  python -m tracker check             test your setup: Aviasales token + email (sends a test email)
+  python -m tracker run [--dry-run]   daily job (dry run prints messages instead of sending)
+  python -m tracker check             test your setup: Aviasales token + Telegram (sends a test message)
   python -m tracker check --google    also spend 1 free Google Flights search to test SerpApi
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from datetime import date
 from .config import load_config
 from .http import http_get
 from .main import run
-from .notify import format_warning, send_email
+from .notify import format_warning, send_message
 from .serpapi import confirm
 from .travelpayouts import fetch_fares
 
@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("command", choices=["run", "check"])
     ap.add_argument("--config", default="config.toml")
     ap.add_argument("--db", default="data/prices.db")
-    ap.add_argument("--dry-run", action="store_true", help="print emails instead of sending")
+    ap.add_argument("--dry-run", action="store_true", help="print messages instead of sending")
     ap.add_argument("--google", action="store_true", help="check: also test SerpApi (1 search)")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.dry_run:
             print(f"\n===== EMAIL: {subject}\n{body}\n")
         else:
-            send_email(subject, body, env)
+            send_message(subject, body, env)
 
     if args.command == "check":
         return check(cfg, env, send, args.google)
@@ -80,10 +80,10 @@ def check(cfg, env, send, google: bool) -> int:
         print(f"{'✓' if lc.live_price else '✗'} Google Flights: live price {lc.live_price}, "
               f"level {lc.price_level}, typical {lc.typical_range} — {lc.note}")
     try:
-        send("✅ Flight tracker test email", "Your flight tracker can send you email. All set!")
-        print("✓ Test email sent (check your inbox)")
+        send("✅ Flight tracker test message", "Your flight tracker can reach you. All set!")
+        print("✓ Test message sent (check Telegram)")
     except Exception as e:
-        print(f"✗ Email failed: {e}"); ok = False
+        print(f"✗ Sending the test message failed: {e}"); ok = False
     return 0 if ok else 1
 
 

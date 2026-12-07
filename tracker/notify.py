@@ -1,4 +1,4 @@
-"""Plain-text emails and sending them through Gmail (or any SMTP server)."""
+"""Plain-text messages, sent by Telegram (preferred) or email."""
 from __future__ import annotations
 
 import smtplib
@@ -6,6 +6,7 @@ from datetime import date
 from email.message import EmailMessage
 
 from .benchmark import Candidate
+from .http import http_post
 from .models import Fare
 from .serpapi import LiveCheck
 
@@ -90,3 +91,43 @@ def send_email(subject: str, body: str, env: dict) -> None:
     with smtplib.SMTP_SSL(host, port, timeout=60) as s:
         s.login(user, pwd)
         s.send_message(msg)
+
+
+TELEGRAM_LIMIT = 4096
+
+
+def _chunks(text: str, limit: int = TELEGRAM_LIMIT) -> list[str]:
+    """Split on line breaks so each piece fits in one Telegram message."""
+    lines = []
+    for line in text.splitlines(keepends=True):
+        lines += [line[i:i + limit] for i in range(0, len(line), limit)] or [line]
+    out, cur = [], ""
+    for line in lines:
+        if len(cur) + len(line) > limit:
+            out.append(cur)
+            cur = ""
+        cur += line
+    return out + [cur] if cur else out
+
+
+def send_telegram(subject: str, body: str, env: dict, post=None) -> None:
+    token, chat = env.get("TELEGRAM_BOT_TOKEN"), env.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set")
+    post = post or http_post
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    for piece in _chunks(f"{subject}\n\n{body}"):
+        resp = post(url, {"chat_id": chat, "text": piece, "disable_web_page_preview": "true"})
+        if not resp.get("ok"):
+            raise RuntimeError(f"Telegram refused the message: {resp.get('description')}")
+
+
+def send_message(subject: str, body: str, env: dict) -> None:
+    """Telegram if configured, otherwise email."""
+    if env.get("TELEGRAM_BOT_TOKEN"):
+        send_telegram(subject, body, env)
+    elif env.get("SMTP_USER"):
+        send_email(subject, body, env)
+    else:
+        raise RuntimeError("No way to notify you: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID "
+                           "(or SMTP_USER and SMTP_PASSWORD for email)")
