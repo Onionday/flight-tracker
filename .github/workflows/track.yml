@@ -1,0 +1,55 @@
+name: Track Japan flight prices
+
+on:
+  schedule:
+    - cron: "17 0 * * *"   # every day 00:17 UTC = 08:17 Malaysia/Singapore time
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "run = normal daily run, check = test your setup (sends a test email)"
+        default: run
+        type: choice
+        options: [run, check]
+
+permissions:
+  contents: write          # to save the price history back to the repo
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+      SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      ALERT_TO: ${{ secrets.ALERT_TO }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run tests
+        run: pip install -q -r requirements-dev.txt && python -m pytest -q
+      - name: Check setup
+        if: github.event_name == 'workflow_dispatch' && inputs.command == 'check'
+        run: python -m tracker check --google
+      - name: Daily run
+        if: github.event_name == 'schedule' || inputs.command == 'run'
+        run: python -m tracker run
+      - name: Save price history
+        if: always() && (github.event_name == 'schedule' || inputs.command == 'run')
+        run: |
+          git config user.name "flight-tracker-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "prices: $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

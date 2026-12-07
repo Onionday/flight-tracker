@@ -1,0 +1,1 @@
+"""Japan flight price tracker."""

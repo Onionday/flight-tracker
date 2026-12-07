@@ -1,0 +1,25 @@
+# Japan flight price tracker settings. Edit and commit; the next daily run uses them.
+# Note: changing currency or min/max_stay restarts the price history.
+
+origins = ["KUL", "SIN"]
+# Japan city codes: Tokyo, Osaka, Nagoya, Fukuoka, Sapporo, Okinawa
+destinations = ["TYO", "OSA", "NGO", "FUK", "SPK", "OKA"]
+
+depart_from = 2027-05-01
+depart_to = 2027-08-31
+min_stay = 7
+max_stay = 14
+currency = "MYR"
+
+[alerts]
+drop_pct = 0.20            # alert when price is this much below the usual price
+min_history_days = 7       # days of history needed before "below usual" works
+window_days = 30           # "usual price" = median of daily best over this many days
+lowest_min_history = 3     # days of history needed before "lowest ever" works
+lowest_margin = 0.05       # "lowest ever" must beat the previous low by at least 5%
+realert_drop = 0.03        # re-alert the same route/month only if a further 3% cheaper
+
+[google_flights]
+live_tolerance = 0.10      # live price may be up to 10% above the cached price
+month_cap = 200            # free plan is 250/month; stay safely under
+day_cap = 5
