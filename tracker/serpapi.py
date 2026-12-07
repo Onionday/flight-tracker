@@ -21,12 +21,16 @@ class LiveCheck:
     typical_range: tuple[int, int] | None
     google_url: str | None
     note: str
+    error_kind: str | None = None   # "account" (key/quota problem) | "transient"
 
 
 def parse_flights(payload: dict, cached_price: int, tol: float) -> LiveCheck:
     if not isinstance(payload, dict) or payload.get("error"):
-        err = payload.get("error") if isinstance(payload, dict) else "bad response"
-        return LiveCheck(False, None, None, None, None, f"Google Flights error: {err}")
+        err = str(payload.get("error") if isinstance(payload, dict) else "bad response")
+        if "hasn't returned any results" in err:
+            return LiveCheck(False, None, None, None, None, "no flights found on Google Flights")
+        kind = "transient" if err.startswith("HTTP 5") else "account"
+        return LiveCheck(False, None, None, None, None, f"Google Flights error: {err}", kind)
 
     url = (payload.get("search_metadata") or {}).get("google_flights_url")
     insights = payload.get("price_insights") or {}
@@ -59,5 +63,6 @@ def confirm(fare: Fare, cfg: Config, api_key: str, http_get: HttpGet) -> LiveChe
     try:
         payload = http_get(URL, params)
     except Exception as e:
-        return LiveCheck(False, None, None, None, None, f"Google Flights unreachable: {e}")
+        return LiveCheck(False, None, None, None, None, f"Google Flights unreachable: {e}",
+                         "transient")
     return parse_flights(payload, fare.price, cfg.live_tolerance)

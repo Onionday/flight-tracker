@@ -32,7 +32,7 @@ def find_candidates(conn: sqlite3.Connection, cfg: Config, today: date) -> list[
         if (bench and len(recent) >= cfg.min_history_days
                 and f.price <= bench * (1 - cfg.drop_pct) + 1e-9):
             out.append(Candidate(f, "below_usual", bench, pct))
-        elif len(past) >= cfg.lowest_min_history and f.price < min(p for _, p in past):
+        elif len(past) >= cfg.lowest_min_history and f.price <= min(p for _, p in past) * (1 - cfg.lowest_margin) + 1e-9:
             out.append(Candidate(f, "lowest_ever", bench, pct))
     return out
 

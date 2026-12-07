@@ -17,6 +17,11 @@ CREATE TABLE IF NOT EXISTS alerts (
 CREATE TABLE IF NOT EXISTS serp_log (
     day TEXT NOT NULL, trip_key TEXT NOT NULL, cached_price INTEGER NOT NULL,
     confirmed INTEGER NOT NULL, live_price INTEGER, note TEXT);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pending (
+    trip_key TEXT PRIMARY KEY, day TEXT NOT NULL, reason TEXT NOT NULL,
+    benchmark INTEGER, pct_below REAL, price INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS warnings (kind TEXT PRIMARY KEY, day TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS runs (
     day TEXT PRIMARY KEY, fares INTEGER NOT NULL, alerts INTEGER NOT NULL);
 """
@@ -79,7 +84,10 @@ def record_serp(conn: sqlite3.Connection, day: date, fare: Fare, confirmed: bool
 
 
 def last_check_price(conn: sqlite3.Connection, trip_key: str) -> int | None:
-    row = conn.execute("SELECT MIN(cached_price) FROM serp_log WHERE trip_key=?", (trip_key,)).fetchone()
+    """Lowest cached price at which this trip was checked and Google did NOT confirm it.
+    Errors (no live price) and confirmed checks never block a re-check."""
+    row = conn.execute("SELECT MIN(cached_price) FROM serp_log WHERE trip_key=? "
+                       "AND live_price IS NOT NULL AND confirmed=0", (trip_key,)).fetchone()
     return row[0]
 
 
@@ -95,3 +103,39 @@ def empty_streak(conn: sqlite3.Connection) -> int:
             break
         streak += 1
     return streak
+
+
+def ensure_settings(conn: sqlite3.Connection, fingerprint: str) -> bool:
+    """Wipe price history if currency/stay settings changed (old prices aren't comparable).
+    Returns True if history was reset."""
+    row = conn.execute("SELECT value FROM meta WHERE key='settings'").fetchone()
+    with conn:
+        reset = row is not None and row[0] != fingerprint
+        if reset:
+            for t in ("daily_best", "alerts", "pending"):
+                conn.execute(f"DELETE FROM {t}")
+        conn.execute("INSERT OR REPLACE INTO meta VALUES ('settings', ?)", (fingerprint,))
+    return reset
+
+
+def save_pending(conn: sqlite3.Connection, day: date, items: list[tuple[str, str, int | None,
+                 float | None, int]]) -> None:
+    """items: (trip_key, reason, benchmark, pct_below, price). Replaces the whole list."""
+    with conn:
+        conn.execute("DELETE FROM pending")
+        conn.executemany("INSERT OR REPLACE INTO pending VALUES (?,?,?,?,?,?)",
+                         [(k, day.isoformat(), r, b, p, pr) for k, r, b, p, pr in items])
+
+
+def load_pending(conn: sqlite3.Connection) -> dict[str, tuple[str, int | None, float | None, int]]:
+    rows = conn.execute("SELECT trip_key, reason, benchmark, pct_below, price FROM pending")
+    return {k: (r, b, p, pr) for k, r, b, p, pr in rows}
+
+
+def should_warn(conn: sqlite3.Connection, kind: str, day: date, every_days: int = 7) -> bool:
+    row = conn.execute("SELECT day FROM warnings WHERE kind=?", (kind,)).fetchone()
+    if row and (day - date.fromisoformat(row[0])).days < every_days:
+        return False
+    with conn:
+        conn.execute("INSERT OR REPLACE INTO warnings VALUES (?,?)", (kind, day.isoformat()))
+    return True

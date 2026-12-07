@@ -57,8 +57,12 @@ Every Monday you get a short summary so you know it's alive.
 5. That's it — it now runs every day at 08:17 Malaysia time.
 
 ## Changing what it watches
-Edit `config.toml` (dates, stay length, airports, currency, alert thresholds) and
-commit. Example: switch to Singapore dollars with `currency = "SGD"`.
+Edit `config.toml` (travel dates, stay length, origins, Japan cities, currency,
+alert thresholds) and commit. Example: switch to Singapore dollars with
+`currency = "SGD"`.
+
+Changing the **currency** or **stay length** restarts the price history (old
+prices aren't comparable), so alerts pause for about a week while it relearns.
 
 ## Good to know
 - Aviasales prices are cached from other people's searches: quiet routes or dates

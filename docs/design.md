@@ -65,7 +65,7 @@ Duffel (search only free alongside ticket sales), self-scraping Google Flights
     and links to Google Flights and Aviasales to book.
 12. **Health:** if the job fails or the scan returns nothing for 3 days running, email a warning.
 
-## Builder's calls (made by Claude; easy to change in `config.yaml`)
+## Builder's calls (made by Claude; easy to change in `config.toml`)
 - Language: Python 3, SQLite, no server.
 - Currency: **MYR** (switchable to SGD).
 - Japan city codes listed above; extra airports can be added.

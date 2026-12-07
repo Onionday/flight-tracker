@@ -84,3 +84,11 @@ def test_dedupe(conn, cfg):
     assert not is_new_deal(conn, cfg, f)
     assert not is_new_deal(conn, cfg, fare(780))   # only 2.5% cheaper
     assert is_new_deal(conn, cfg, fare(776))       # 3% cheaper
+
+
+def test_lowest_ever_needs_margin(conn, cfg):
+    seed(conn, [1000] * 3)
+    save_daily_best(conn, TODAY, [fare(990)])   # only 1% below previous minimum
+    assert find_candidates(conn, cfg, TODAY) == []
+    save_daily_best(conn, TODAY, [fare(950)])   # 5% below
+    assert [c.reason for c in find_candidates(conn, cfg, TODAY)] == ["lowest_ever"]

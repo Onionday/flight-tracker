@@ -19,6 +19,7 @@ class Config:
     min_history_days: int = 7
     window_days: int = 30
     lowest_min_history: int = 3
+    lowest_margin: float = 0.05
     realert_drop: float = 0.03
     live_tolerance: float = 0.10
     serp_month_cap: int = 200
@@ -52,6 +53,7 @@ def load_config(path: str | Path) -> Config:
         min_history_days=alerts.get("min_history_days", 7),
         window_days=alerts.get("window_days", 30),
         lowest_min_history=alerts.get("lowest_min_history", 3),
+        lowest_margin=alerts.get("lowest_margin", 0.05),
         realert_drop=alerts.get("realert_drop", 0.03),
         live_tolerance=gf.get("live_tolerance", 0.10),
         serp_month_cap=gf.get("month_cap", 200),

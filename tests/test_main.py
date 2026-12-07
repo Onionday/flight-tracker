@@ -45,7 +45,7 @@ class FakeWorld:
 def setup(tmp_path):
     cfg = load_config(ROOT / "config.toml")
     world, sent = FakeWorld(), []
-    db = tmp_path / "p.db"
+    db = setup_db_path(world)
 
     def day(d, env=ENV):
         # weekly digests are tested separately; keep only alert/warning emails here
@@ -107,3 +107,85 @@ def test_monday_digest(tmp_path):
         lambda s, b: sent.append((s, b)))
     assert len(sent) == 1 and "weekly" in sent[0][0].lower()
     assert "MYR 1,000" in sent[0][1]
+
+
+def test_broken_serpapi_key_falls_back_and_warns(setup):
+    world, sent, day = setup
+    for i in range(8):
+        day(START + timedelta(days=i))
+    world.price = 700
+    orig = world.__call__
+    world_calls = []
+
+    def broken(url, params):
+        if "serpapi" in url:
+            world_calls.append(1)
+            return {"error": "Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key"}
+        return orig(url, params)
+
+    cfg = load_config(ROOT / "config.toml")
+    s = run(cfg, setup_db_path(world), START + timedelta(days=8), ENV, broken,
+            lambda sub, b: sent.append((sub, b)))
+    subjects = [x[0] for x in sent]
+    assert any("unconfirmed" in x.lower() for x in subjects)
+    assert any("google flights check isn't working" in x.lower() for x in subjects)
+    assert len(world_calls) == 1  # stops calling SerpApi after an account error
+
+
+def test_transient_error_does_not_block_recheck(setup):
+    world, sent, day = setup
+    for i in range(8):
+        day(START + timedelta(days=i))
+    world.price = 700
+    orig = world.__call__
+    flaky = {"n": 0}
+
+    def http(url, params):
+        if "serpapi" in url and flaky["n"] == 0:
+            flaky["n"] += 1
+            raise OSError("timeout")
+        return orig(url, params)
+
+    cfg = load_config(ROOT / "config.toml")
+    path = setup_db_path(world)
+    run(cfg, path, START + timedelta(days=8), ENV, http, lambda s, b: sent.append((s, b)))
+    run(cfg, path, START + timedelta(days=9), ENV, http, lambda s, b: sent.append((s, b)))
+    assert any("Flight deal:" in s for s, _ in sent)  # re-checked next day and confirmed
+
+
+def test_currency_change_resets_history(tmp_path):
+    from dataclasses import replace
+    cfg = load_config(ROOT / "config.toml")
+    world, sent = FakeWorld(), []
+    path = tmp_path / "c.db"
+    for i in range(8):
+        run(cfg, path, START + timedelta(days=i), ENV, world, lambda s, b: None)
+    world.price = 300  # same trip, now quoted in SGD
+    sgd = replace(cfg, currency="SGD")
+    run(sgd, path, START + timedelta(days=8), ENV, world,
+        lambda s, b: None if "Weekly" in s else sent.append((s, b)))
+    assert sent == [] and world.serp_calls == 0
+
+
+def test_deferred_candidate_checked_next_day(tmp_path):
+    from dataclasses import replace
+    cfg = replace(load_config(ROOT / "config.toml"), serp_day_cap=0)
+    world, sent = FakeWorld(), []
+    path = tmp_path / "d.db"
+    for i in range(3):                       # 3 days: only "lowest ever" is possible yet
+        run(cfg, path, START + timedelta(days=i), ENV, world, lambda s, b: None)
+    world.price = 900
+    run(cfg, path, START + timedelta(days=3), ENV, world, lambda s, b: None)  # cap 0: deferred
+    assert world.serp_calls == 0
+    cfg2 = replace(cfg, serp_day_cap=5)
+    run(cfg2, path, START + timedelta(days=4), ENV, world,
+        lambda s, b: None if "Weekly" in s else sent.append((s, b)))
+    assert world.serp_calls == 1 and len(sent) == 1
+
+
+_DB_PATHS = {}
+
+
+def setup_db_path(world):
+    import tempfile
+    return _DB_PATHS.setdefault(id(world), Path(tempfile.mkdtemp()) / "p.db")
