@@ -1,7 +1,8 @@
-# ✈️ Japan Flight Price Tracker
+# ✈️ Asia Flight Price Tracker
 
 Watches round-trip fares **Kuala Lumpur (KUL) / Singapore (SIN) → Japan**
-(Tokyo, Osaka, Nagoya, Fukuoka, Sapporo, Okinawa) for departures
+(Tokyo, Osaka, Nagoya, Fukuoka, Sapporo, Okinawa), **Korea** (Seoul, Busan) and
+**Taiwan** (Taipei) for departures
 **May–August 2027**, stays of **7–14 days**, and messages you on Telegram when a fare is
 unusually cheap — confirmed live on Google Flights. Runs free, every morning,
 on GitHub.
@@ -57,13 +58,13 @@ Every Monday you get a short summary so you know it's alive.
    | `TELEGRAM_BOT_TOKEN` | bot token from step 3 |
    | `TELEGRAM_CHAT_ID` | chat ID number from step 3 |
 
-4. **Actions** tab → *Track Japan flight prices* → **Run workflow** → choose
+4. **Actions** tab → *Track flight prices* → **Run workflow** → choose
    **check**. Within a minute you should get a test message in Telegram, and the log shows sample
    fares and one Google Flights result. If something is wrong, the log says what.
 5. That's it — it now runs every day at 08:17 Malaysia time.
 
 ## Changing what it watches
-Edit `config.toml` (travel dates, stay length, origins, Japan cities, currency,
+Edit `config.toml` (travel dates, stay length, origins, destination cities, currency,
 alert thresholds) and commit. Example: switch to Singapore dollars with
 `currency = "SGD"`.
 

@@ -1,4 +1,4 @@
-name: Track Japan flight prices
+name: Track flight prices
 
 on:
   schedule:
